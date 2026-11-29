@@ -102,19 +102,12 @@ final class KeyboardUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 5)); return result
     }
     private func searchCatalog(_ query: String, in app: XCUIApplication) {
-        // On iOS 26 the navigation search field can move into a bottom toolbar
-        // while activating. Wait for its keyboard before sending input, and
-        // resolve it again if the first tap only completed that transition.
-        // Search is hosted by the navigation bar on older iOS versions and
-        // by a toolbar on iOS 26. Avoid scanning every catalogue row to find it.
-        let navigationSearch = app.navigationBars.searchFields["catalogSearch"]
-        let toolbarSearch = app.toolbars.searchFields["catalogSearch"]
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            navigationSearch.exists || toolbarSearch.exists
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
-        let search = navigationSearch.exists ? navigationSearch : toolbarSearch
-        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        let search = app.navigationBars.firstMatch.searchFields.matching(identifier: "catalogSearch").firstMatch
+        guard search.waitForExistence(timeout: 15) else {
+            XCTFail("Search field missing from symbol reference")
+            print("Visible navigation titles:", app.navigationBars.allElementsBoundByIndex.map { $0.identifier })
+            return
+        }
         search.tap()
         let keyboard = app.keyboards.firstMatch
         if !keyboard.waitForExistence(timeout: 5) {

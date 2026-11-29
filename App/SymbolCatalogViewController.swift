@@ -2,7 +2,7 @@ import UIKit
 
 /// Inventory uses the same atomic catalog and auxiliary mappings as the keyboard.
 /// Hidden optional families remain documented and are marked as disabled.
-final class SymbolCatalogViewController: UITableViewController, UISearchResultsUpdating {
+final class SymbolCatalogViewController: UITableViewController, UISearchBarDelegate {
     private struct Entry {
         let text: String
         let display: String
@@ -24,7 +24,7 @@ final class SymbolCatalogViewController: UITableViewController, UISearchResultsU
     private var selectedGroup: String?
     private var groups: [Group] = []
     private var filtered: [Group] = []
-    private let search = UISearchController(searchResultsController: nil)
+    private let search = UISearchBar()
     private var lastQuery = ""
     private var lastScope: String?
 
@@ -67,13 +67,12 @@ final class SymbolCatalogViewController: UITableViewController, UISearchResultsU
         groups.append(Group(id: "basic", title: "字母、数字、标点及变体".localized, entries: general))
         filtered = groups
         configureCategoryMenu()
-        search.searchResultsUpdater = self
-        search.obscuresBackgroundDuringPresentation = false
-        search.searchBar.placeholder = "搜索符号、名称或 Unicode 编码".localized
-        search.searchBar.searchTextField.accessibilityIdentifier = "catalogSearch"
-        navigationItem.searchController = search
-        navigationItem.hidesSearchBarWhenScrolling = false
-        definesPresentationContext = true
+        search.delegate = self
+        search.placeholder = "搜索符号、名称或 Unicode 编码".localized
+        search.searchTextField.accessibilityIdentifier = "catalogSearch"
+        search.sizeToFit()
+        navigationItem.titleView = search
+
     }
     private func configureCategoryMenu() {
         let choices: [(String, String?)] = [("全部分类".localized, nil)] + groups.map { ($0.title, Optional($0.title)) }
@@ -82,7 +81,7 @@ final class SymbolCatalogViewController: UITableViewController, UISearchResultsU
                 guard let self = self else { return }
                 self.selectedGroup = group
                 self.configureCategoryMenu()
-                self.updateSearchResults(for: self.search)
+                self.filterEntries()
                 self.tableView.setContentOffset(CGPoint(x: 0, y: -self.tableView.adjustedContentInset.top), animated: false)
             }
         }
@@ -93,8 +92,10 @@ final class SymbolCatalogViewController: UITableViewController, UISearchResultsU
     private func codes(_ text: String) -> String {
         text.unicodeScalars.map { String(format: "U+%04X", $0.value) }.joined(separator: " ")
     }
-    func updateSearchResults(for searchController: UISearchController) {
-        let query = (searchController.searchBar.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) { filterEntries() }
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) { searchBar.resignFirstResponder() }
+    private func filterEntries() {
+        let query = (search.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         // Activating/moving the native search bar also calls this delegate.
         // Do not rebuild the entire table while it is acquiring keyboard focus.
         guard query != lastQuery || selectedGroup != lastScope else { return }
