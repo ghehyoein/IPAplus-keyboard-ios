@@ -280,20 +280,20 @@ private final class SymbolReferenceCell: UITableViewCell {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard let label = textLabel, let text = label.attributedText, text.length > 0 else { return }
+        guard let label = textLabel, let text = label.text, !text.isEmpty else { return }
         let frame = label.convert(label.bounds, to: contentView)
-        let singleLineWidth = ceil((text.string as NSString).size(withAttributes: [.font: label.font!]).width)
+        let singleLineWidth = ceil((text as NSString).size(withAttributes: [.font: label.font!]).width)
         var endX = frame.minX + singleLineWidth
         var centerY = frame.midY
         if singleLineWidth > ceil(frame.width) {
             // For a wrapped title, place help after the last line of text.
-            let storage = NSTextStorage(attributedString: text)
+            let storage = NSTextStorage(string: text, attributes: [.font: label.font!])
             let layout = NSLayoutManager()
             let container = NSTextContainer(size: CGSize(width: frame.width, height: .greatestFiniteMagnitude))
             container.lineFragmentPadding = 0
             layout.addTextContainer(container)
             storage.addLayoutManager(layout)
-            let last = layout.glyphIndexForCharacter(at: text.length - 1)
+            let last = layout.glyphIndexForCharacter(at: storage.length - 1)
             let line = layout.lineFragmentUsedRect(forGlyphAt: last, effectiveRange: nil)
             endX = frame.minX + line.maxX
             centerY += line.midY - layout.usedRect(for: container).midY
