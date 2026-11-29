@@ -614,6 +614,16 @@
       "zh-Hant": "iOS 可以安裝字型，但不能讓所有應用程式統一使用它。這裡的字型顯示效果也不會隨文字一起傳送。",
       "en": "iOS lets you install fonts, but cannot make every app use them. Sending the text does not carry this font’s appearance with it.",
       "ja": "iOS にはフォントをインストールできますが、すべてのアプリで一律に使うことはできません。テキストを送信しても、このフォントの表示は引き継がれません。"
+    },
+    "查看符号说明": {
+      "en": "Symbol help",
+      "ja": "記号の説明",
+      "zh-Hant": "查看符號說明"
+    },
+    "长按按键展开候选符号，滑到某个符号并停留，即可在键盘底行查看说明。在符号面板中，直接长按符号即可。": {
+      "en": "Hold a key, then slide to a symbol and pause to see its description in the bottom row. In the symbol panel, hold a symbol directly.",
+      "ja": "キーを長押しし、候補の記号まで指を滑らせて止めると、最下段に説明が表示されます。記号パネルでは記号を直接長押ししてください。",
+      "zh-Hant": "長按按鍵展開候選符號，滑到某個符號並停留，即可在鍵盤底列查看說明。在符號面板中，直接長按符號即可。"
     }
   },
   "names": {

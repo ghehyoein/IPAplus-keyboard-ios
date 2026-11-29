@@ -306,6 +306,26 @@ final class KeyboardTests: XCTestCase {
         strip.cancel()
         XCTAssertNil(strip.selectedText)
     }
+    @MainActor func testCandidateDwellExplainsSelectedSymbolUntilRelease() {
+        let keyboard = KeyboardSurface(frame: CGRect(x: 0, y: 0, width: 428, height: 301))
+        keyboard.layoutIfNeeded()
+        keyboard.showCalloutForSnapshot("a")
+        guard let strip = keyboard.subviews.compactMap({ $0 as? VariantStrip }).first else {
+            return XCTFail("Expected variants")
+        }
+        strip.track(CGPoint(x: strip.calloutFrame.minX + 12, y: strip.calloutFrame.midY))
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            keyboard.subviews.contains { $0.accessibilityIdentifier == "symbolExplanation" }
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 3), .completed)
+        let label = keyboard.subviews.first { $0.accessibilityIdentifier == "symbolExplanation" }
+        let space = keyboard.subviews.first { $0.accessibilityIdentifier == "spaceKey" }
+        XCTAssertEqual(label?.frame.midY, space?.frame.midY)
+        XCTAssertNotNil(strip.finish())
+        keyboard.dismissVariants()
+        XCTAssertNil(label?.superview)
+    }
+
     @MainActor func testCompactTopRowCalloutStaysInsideKeyboard() {
         for size in [CGSize(width: 428, height: 229), CGSize(width: 375, height: 229), CGSize(width: 926, height: 165)] {
             let keyboard = KeyboardSurface(frame: CGRect(origin: .zero, size: size))

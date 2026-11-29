@@ -70,6 +70,17 @@ final class AppInformationViewController: UITableViewController {
         }
     }
 
+    static func alert(title: String, message: String) -> UIAlertController {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "完成".localized, style: .default))
+        return alert
+    }
+
+    static func alert(for page: AppInformationPage) -> UIAlertController {
+        let message = AppInformationViewController(page: page).entries.map { $0.title }.joined(separator: "\n\n")
+        return alert(title: page.title, message: message)
+    }
+
     init(page: AppInformationPage) {
         self.page = page
         super.init(style: .insetGrouped)

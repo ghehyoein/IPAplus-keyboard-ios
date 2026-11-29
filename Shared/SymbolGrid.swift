@@ -187,7 +187,7 @@ final class SymbolGrid: UICollectionView, UICollectionViewDataSource, UICollecti
     let sections: [SymbolSection]
     private let columns: SymbolColumnsLayout
     var keyHeight: CGFloat = 36 { didSet { if oldValue != keyHeight { columns.keyHeight = keyHeight; columns.invalidateLayout() } } }
-    private var explanation: UILabel?
+    var onExplanation: ((String?) -> Void)?
     var onInsert: ((String) -> Void)?
     var onSectionChange: ((String, String) -> Void)? { didSet { reportedSection = nil } }
     private var reportedSection: Int?
@@ -197,10 +197,9 @@ final class SymbolGrid: UICollectionView, UICollectionViewDataSource, UICollecti
         let fontSize: CGFloat
         let label: String
         let identifier: String
-        let explanation: String
-        init(title: String, fontSize: CGFloat, label: String, identifier: String, explanation: String) {
+        init(title: String, fontSize: CGFloat, label: String, identifier: String) {
             self.title = title; self.fontSize = fontSize; self.label = label
-            self.identifier = identifier; self.explanation = explanation
+            self.identifier = identifier
         }
     }
     // Local to the panel: rebuilding it after a language change also clears translations.
@@ -212,8 +211,7 @@ final class SymbolGrid: UICollectionView, UICollectionViewDataSource, UICollecti
         let name = symbol?.name ?? text
         let value = Presentation(title: PhoneticDisplay.title(for: display),
             fontSize: PhoneticDisplay.isSupported(display) ? 22 : 10,
-            label: "\(display)，\(name)", identifier: "symbol_" + (symbol?.id ?? text),
-            explanation: display + " · " + name)
+            label: "\(display)，\(name)", identifier: "symbol_" + (symbol?.id ?? text))
         presentations.setObject(value, forKey: text as NSString)
         return value
     }
@@ -269,33 +267,20 @@ final class SymbolGrid: UICollectionView, UICollectionViewDataSource, UICollecti
         for index in indexPaths { _ = presentation(for: sections[index.section].values[index.item]) }
     }
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
-        explanation?.removeFromSuperview(); explanation = nil
+        onExplanation?(nil)
     }
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let value = sections[indexPath.section].values[indexPath.item]
         KeyFeedback.shared.keyDown(); RecentSymbols.shared.record(value); onInsert?(value)
     }
     @objc private func showExplanation(_ gesture: UILongPressGestureRecognizer) {
-        guard gesture.state == .began || gesture.state == .changed else { explanation?.removeFromSuperview(); explanation = nil; return }
-        guard let index = indexPathForItem(at: gesture.location(in: self)) else { return }
-        let text = sections[index.section].values[index.item]
-        let label = explanation ?? UILabel()
-        label.font = .systemFont(ofSize: 13); label.numberOfLines = 3; label.textAlignment = .center
-        let display = IPACatalog.shared.symbol(text)?.display ?? text
-        let explanationText = NSMutableAttributedString(string: presentation(for: text).explanation,
-            attributes: [.font: UIFont.systemFont(ofSize: 13)])
-        explanationText.addAttribute(.font, value: PhoneticDisplay.font(ofSize: 13),
-            range: NSRange(location: 0, length: (display as NSString).length))
-        label.attributedText = explanationText
-        label.backgroundColor = .secondarySystemBackground; label.textColor = .label
-        label.layer.cornerRadius = 9; label.clipsToBounds = true
-        label.accessibilityIdentifier = "symbolExplanation"; label.isUserInteractionEnabled = false
-        label.frame = CGRect(x: 8, y: max(0, frame.minY), width: bounds.width - 16, height: 54)
-        superview?.addSubview(label); explanation = label
+        guard gesture.state == .began || gesture.state == .changed else { onExplanation?(nil); return }
+        let index = indexPathForItem(at: gesture.location(in: self))
+        onExplanation?(index.map { sections[$0.section].values[$0.item] })
         if gesture.state == .began { KeyFeedback.shared.candidateChanged() }
     }
     override func willMove(toSuperview newSuperview: UIView?) {
-        if newSuperview == nil { explanation?.removeFromSuperview(); explanation = nil }
+        if newSuperview == nil { onExplanation?(nil) }
         super.willMove(toSuperview: newSuperview)
     }
 }

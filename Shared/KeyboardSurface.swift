@@ -43,6 +43,7 @@ final class KeyboardSurface: UIView, UIInputViewAudioFeedback {
     private let returnButton = UIButton(type: .system)
     private var touchPreview: VariantStrip?
     private var overlay: UIView?
+    private let explanationLabel = UILabel()
     private var variantStrip: VariantStrip?
     private var repeatTimer: Timer?
     private var delayTimer: Timer?
@@ -161,6 +162,7 @@ final class KeyboardSurface: UIView, UIInputViewAudioFeedback {
         globeButton.isHidden = overlay != nil || !needsGlobe
         if !usesInlineGlobe { globeButton.frame = CGRect(x: width - 64, y: footerY, width: 42, height: 42) }
         layoutSymbolPanel()
+        layoutExplanation()
     }
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard isUserInteractionEnabled, !isHidden, alpha > 0.01, bounds.contains(point) else { return nil }
@@ -325,6 +327,7 @@ final class KeyboardSurface: UIView, UIInputViewAudioFeedback {
         addSubview(bubble); touchPreview = bubble
     }
     @objc private func closePanel() {
+        showExplanation(nil)
         deleteUp()
         overlay?.removeFromSuperview(); overlay = nil
         if isSymbolPanelVisible {
@@ -373,6 +376,35 @@ final class KeyboardSurface: UIView, UIInputViewAudioFeedback {
         }
         return panel
     }
+    private func layoutExplanation() {
+        guard explanationLabel.superview != nil else { return }
+        let row = overlay?.subviews.first { $0.accessibilityIdentifier == "closeSymbolPanel" }?.frame ?? spaceButton.frame
+        explanationLabel.frame = CGRect(x: 8, y: row.minY, width: bounds.width - 16, height: row.height)
+    }
+
+    private func showExplanation(_ text: String?) {
+        guard let text else { explanationLabel.removeFromSuperview(); return }
+        let symbol = catalog.symbol(text)
+        let display = symbol?.display ?? text
+        let name = symbol?.name ?? text.unicodeScalars.compactMap { $0.properties.name }.joined(separator: " + ")
+        let caption = NSMutableAttributedString(string: display + " · " + name,
+            attributes: [.font: UIFont.systemFont(ofSize: 14)])
+        caption.addAttribute(.font, value: PhoneticDisplay.font(ofSize: 16),
+                             range: NSRange(location: 0, length: (display as NSString).length))
+        explanationLabel.attributedText = caption
+        explanationLabel.numberOfLines = 3
+        explanationLabel.adjustsFontSizeToFitWidth = true
+        explanationLabel.minimumScaleFactor = 0.75
+        explanationLabel.textAlignment = .center
+        explanationLabel.backgroundColor = .secondarySystemBackground
+        explanationLabel.layer.cornerRadius = 9
+        explanationLabel.clipsToBounds = true
+        explanationLabel.isUserInteractionEnabled = false
+        explanationLabel.accessibilityIdentifier = "symbolExplanation"
+        addSubview(explanationLabel)
+        layoutExplanation()
+    }
+
     func dismissVariants() {
         variantStrip?.cancel(); variantStrip?.removeFromSuperview(); variantStrip = nil
     }
@@ -381,6 +413,7 @@ final class KeyboardSurface: UIView, UIInputViewAudioFeedback {
         let variants = key.mapping?.variants ?? []
         let strip = VariantStrip(keyFrame: key.frame, base: key.uppercase ? key.letter.uppercased() : key.letter, variants: variants, in: bounds)
         addSubview(strip); variantStrip = strip
+        strip.onExplanation = { [weak self] in self?.showExplanation($0) }
     }
     private func trackVariant(_ windowPoint: CGPoint, ended: Bool) {
         guard let strip = variantStrip else { return }
@@ -411,6 +444,7 @@ final class KeyboardSurface: UIView, UIInputViewAudioFeedback {
         title.accessibilityIdentifier = "symbolSectionTitle"; panel.addSubview(title)
         let grid = SymbolGrid(frame: CGRect(x: 0, y: top + 20, width: bounds.width, height: max(1, numberButton.frame.minY - top - 26)), sections: sections)
         grid.keyHeight = metrics.symbolKeyHeight
+        grid.onExplanation = { [weak self] in self?.showExplanation($0) }
         grid.onInsert = { [weak self] text in self?.insert(text) }
         panel.addSubview(grid)
         var x: CGFloat = 0

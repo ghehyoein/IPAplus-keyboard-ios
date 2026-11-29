@@ -134,7 +134,7 @@ final class KeyboardUITests: XCTestCase {
             attach(app, name: "settings-" + language)
             let catalog = app.cells["openSymbolCatalog"]
             for _ in 0..<5 { if catalog.isHittable { break }; app.tables.firstMatch.swipeUp() }
-            catalog.tap()
+            catalog.staticTexts.firstMatch.tap()
             searchCatalog("U+02B0", in: app)
             let result = app.cells["catalogEntry_U+02B0"]
             XCTAssertTrue(result.waitForExistence(timeout: 5))
@@ -149,7 +149,11 @@ final class KeyboardUITests: XCTestCase {
         app.launch()
         let catalog = app.cells["openSymbolCatalog"]
         for _ in 0..<5 { if catalog.isHittable { break }; app.tables.firstMatch.swipeUp() }
-        catalog.tap()
+        catalog.buttons["catalogInformation"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "bottom row")).firstMatch.exists)
+        app.alerts.firstMatch.buttons.firstMatch.tap()
+        catalog.staticTexts.firstMatch.tap()
         searchCatalog("MODIFIER LETTER HIGH AND LOW VERTICAL LINE", in: app)
         let result = app.cells["catalogEntry_U+208F"]
         XCTAssertTrue(result.waitForExistence(timeout: 10))
@@ -163,7 +167,7 @@ final class KeyboardUITests: XCTestCase {
         app.launch()
         let catalog = app.cells["openSymbolCatalog"]
         for _ in 0..<5 { if catalog.isHittable { break }; app.tables.firstMatch.swipeUp() }
-        catalog.tap()
+        catalog.staticTexts.firstMatch.tap()
         searchCatalog("U+02B0", in: app)
         let entry = app.cells["catalogEntry_U+02B0"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
@@ -330,7 +334,7 @@ final class KeyboardUITests: XCTestCase {
         let catalog = app.cells["openSymbolCatalog"]
         for _ in 0..<5 { if catalog.isHittable { break }; app.tables.firstMatch.swipeUp() }
         XCTAssertTrue(catalog.isHittable)
-        catalog.tap()
+        catalog.staticTexts.firstMatch.tap()
         XCTAssertTrue(app.tables["symbolCatalog"].waitForExistence(timeout: 5))
         attach(app, name: "catalog-index")
         searchCatalog("U+0308", in: app)

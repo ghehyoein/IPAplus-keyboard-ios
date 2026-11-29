@@ -10,7 +10,22 @@ final class VariantStrip: UIView {
     private let edgeLeft = UILabel()
     private let edgeRight = UILabel()
     private(set) var values: [String] = []
-    private(set) var selectedIndex: Int?
+    var onExplanation: ((String?) -> Void)? { didSet { scheduleExplanation() } }
+    private var dwellTimer: Timer?
+    private(set) var selectedIndex: Int? {
+        didSet { if selectedIndex != oldValue { scheduleExplanation() } }
+    }
+
+    private func scheduleExplanation() {
+        dwellTimer?.invalidate()
+        onExplanation?(nil)
+        guard onExplanation != nil, let text = selectedText else { return }
+        let timer = Timer(timeInterval: 0.5, repeats: false) { [weak self] _ in
+            self?.onExplanation?(text)
+        }
+        dwellTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
     private var sourceRect = CGRect.zero
     private var cellWidth: CGFloat = 38
     private var lastPoint: CGPoint?
@@ -144,5 +159,5 @@ final class VariantStrip: UIView {
         return selectedText
     }
     func cancel() { setEdge(0); selectedIndex = nil }
-    deinit { edgeTimer?.invalidate() }
+    deinit { edgeTimer?.invalidate(); dwellTimer?.invalidate() }
 }

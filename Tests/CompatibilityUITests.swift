@@ -31,20 +31,18 @@ final class CompatibilityUITests: XCTestCase {
             q.tap()
             XCTAssertTrue((editor.value as? String ?? "").contains("q"))
             app.buttons["openEditorHelp"].tap()
-            XCTAssertTrue(app.tables["information_editorHelp"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.cells["editorFontExplanation"].staticTexts.firstMatch.label.contains(editorExplanation))
-            app.buttons["closeEditorHelp"].tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", editorExplanation)).firstMatch.exists)
+            app.alerts.firstMatch.buttons.firstMatch.tap()
             XCTAssertTrue((editor.value as? String ?? "").contains("q"), "Opening help must preserve the transcription")
             app.buttons["openSymbolSettings"].tap()
             XCTAssertTrue(app.tables["symbolSettings"].waitForExistence(timeout: 5))
             let info = app.buttons["fontInformation"]
             reveal(info, in: app)
             info.tap()
-            XCTAssertTrue(app.tables["information_font"].waitForExistence(timeout: 5))
-            let notice = app.cells["fontDisplayNotice"]
-            reveal(notice, in: app)
-            XCTAssertTrue(notice.staticTexts.firstMatch.label.contains(warning))
-            app.buttons["closeFontInformation"].tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", warning)).firstMatch.exists)
+            app.alerts.firstMatch.buttons.firstMatch.tap()
             XCTAssertTrue(app.cells["downloadIPAFont"].exists)
 
             let aboutRow = app.cells["open_about"]
@@ -86,9 +84,9 @@ final class CompatibilityUITests: XCTestCase {
         XCTAssertTrue(app.tables["symbolSettings"].waitForExistence(timeout: 10))
         reveal(app.buttons["fontInformation"], in: app)
         app.buttons["fontInformation"].tap()
-        XCTAssertTrue(app.tables["information_font"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
         XCUIDevice.shared.orientation = .landscapeLeft
-        let done = app.buttons["closeFontInformation"]
+        let done = app.alerts.firstMatch.buttons.firstMatch
         // Rotation and the sheet's adaptive layout finish asynchronously,
         // especially on the older iPad simulator. Require a usable close button
         // after the transition rather than inspecting an intermediate frame.
@@ -96,7 +94,6 @@ final class CompatibilityUITests: XCTestCase {
             done.exists && done.isHittable
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [closeReady], timeout: 10), .completed)
-        reveal(app.cells["fontDisplayNotice"], in: app)
         done.tap()
         XCTAssertTrue(app.tables["symbolSettings"].waitForExistence(timeout: 5))
     }

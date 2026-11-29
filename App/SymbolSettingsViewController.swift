@@ -135,10 +135,31 @@ final class SymbolSettingsViewController: UITableViewController {
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
         } else if indexPath.section == 4 {
-            cell.textLabel?.text = "全部符号与注释".localized
+            let label = UILabel()
+            label.text = "全部符号与注释".localized
+            label.font = .preferredFont(forTextStyle: .body)
+            label.adjustsFontForContentSizeCategory = true
+            label.numberOfLines = 0
+            let info = UIButton(type: .infoLight)
+            info.accessibilityIdentifier = "catalogInformation"
+            info.accessibilityLabel = "查看符号说明".localized
+            info.addTarget(self, action: #selector(showCatalogInformation), for: .touchUpInside)
+            let stack = UIStackView(arrangedSubviews: [label, info])
+            stack.alignment = .center
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            cell.contentView.addSubview(stack)
+            let margins = cell.contentView.layoutMarginsGuide
+            NSLayoutConstraint.activate([
+                stack.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+                stack.trailingAnchor.constraint(lessThanOrEqualTo: margins.trailingAnchor),
+                stack.topAnchor.constraint(equalTo: margins.topAnchor),
+                stack.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
+                info.widthAnchor.constraint(equalToConstant: 44),
+                info.heightAnchor.constraint(equalToConstant: 44)
+            ])
 
             cell.accessibilityIdentifier = "openSymbolCatalog"
-            cell.imageView?.image = UIImage(systemName: "book.closed")
+            cell.isAccessibilityElement = false
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
         } else {
@@ -178,12 +199,11 @@ final class SymbolSettingsViewController: UITableViewController {
         navigationController?.pushViewController(SymbolCatalogViewController(), animated: true)
     }
     @objc private func showFontInformation() {
-        let controller = AppInformationViewController(page: .font)
-        let navigation = UINavigationController(rootViewController: controller)
-        navigation.modalPresentationStyle = .pageSheet
-        navigation.sheetPresentationController?.detents = [.medium(), .large()]
-        navigation.sheetPresentationController?.prefersGrabberVisible = true
-        present(navigation, animated: true)
+        present(AppInformationViewController.alert(for: .font), animated: true)
+    }
+    @objc private func showCatalogInformation() {
+        present(AppInformationViewController.alert(title: "查看符号说明".localized,
+            message: "长按按键展开候选符号，滑到某个符号并停留，即可在键盘底行查看说明。在符号面板中，直接长按符号即可。".localized), animated: true)
     }
     @objc private func showKeyboard() {
         navigationController?.pushViewController(DemoViewController(), animated: true)
