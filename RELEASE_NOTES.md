@@ -1,7 +1,5 @@
-## ipa+ keyboard 0.9.0
+## ipa+ keyboard 0.9.1
 
-Hold a key and slide to a variant. Pause on the symbol to read its description in the space-bar row, then release to type it. In the symbol panel, hold a symbol to see its description along the bottom.
-
-The information button beside the symbol reference explains the gesture. Font and editor help now open in dialogs. A back chevron returns from the transcription editor to settings.
+Restored the book icon beside the symbol reference in Settings. The blue information button beside its title opens the guide to viewing symbol descriptions on the keyboard.
 
 The unsigned IPA requires signing the app and keyboard extension. Requires iOS 17 or later.

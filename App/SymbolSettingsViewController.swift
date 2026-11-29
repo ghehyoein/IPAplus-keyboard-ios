@@ -135,6 +135,10 @@ final class SymbolSettingsViewController: UITableViewController {
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
         } else if indexPath.section == 4 {
+            let book = UIImageView(image: UIImage(systemName: "book.closed"))
+            book.tintColor = .secondaryLabel
+            book.isAccessibilityElement = false
+            book.setContentCompressionResistancePriority(.required, for: .horizontal)
             let titleButton = UIButton(type: .system)
             titleButton.setTitle("全部符号与注释".localized, for: .normal)
             titleButton.setTitleColor(.label, for: .normal)
@@ -144,10 +148,12 @@ final class SymbolSettingsViewController: UITableViewController {
             titleButton.accessibilityIdentifier = "openSymbolCatalogTitle"
             titleButton.addTarget(self, action: #selector(showCatalog), for: .touchUpInside)
             let info = UIButton(type: .infoLight)
+            info.tintColor = .systemBlue
             info.accessibilityIdentifier = "catalogInformation"
             info.accessibilityLabel = "查看符号说明".localized
             info.addTarget(self, action: #selector(showCatalogInformation), for: .touchUpInside)
-            let stack = UIStackView(arrangedSubviews: [titleButton, info])
+            let stack = UIStackView(arrangedSubviews: [book, titleButton, info])
+            stack.setCustomSpacing(12, after: book)
             stack.alignment = .center
             stack.translatesAutoresizingMaskIntoConstraints = false
             cell.contentView.addSubview(stack)
