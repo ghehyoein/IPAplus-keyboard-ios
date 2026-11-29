@@ -262,16 +262,10 @@ private final class LanguageSettingsViewController: UITableViewController {
 private final class SymbolReferenceCell: UITableViewCell {
     let titleAction = UIButton(type: .custom)
     let information = UIButton(type: .infoLight)
-    private let helpSlotWidth: CGFloat = 28
 
     func configure(title: String) {
         guard let label = textLabel else { return }
-        let text = NSMutableAttributedString(string: title, attributes: [.font: label.font!])
-        let slot = NSTextAttachment()
-        slot.image = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
-        slot.bounds = CGRect(x: 0, y: 0, width: helpSlotWidth, height: 1)
-        text.append(NSAttributedString(attachment: slot))
-        label.attributedText = text
+        label.text = title
         label.isAccessibilityElement = false
         isAccessibilityElement = false
         titleAction.accessibilityLabel = title
@@ -288,19 +282,24 @@ private final class SymbolReferenceCell: UITableViewCell {
         super.layoutSubviews()
         guard let label = textLabel, let text = label.attributedText, text.length > 0 else { return }
         let frame = label.convert(label.bounds, to: contentView)
-        let storage = NSTextStorage(attributedString: text)
-        let layout = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: frame.width, height: .greatestFiniteMagnitude))
-        container.lineFragmentPadding = 0
-        container.lineBreakMode = label.lineBreakMode
-        layout.addTextContainer(container)
-        storage.addLayoutManager(layout)
-        let glyph = layout.glyphIndexForCharacter(at: text.length - 1)
-        let slot = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
-        let top = frame.midY - layout.usedRect(for: container).height / 2
-        let line = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
-        titleAction.frame = line.minY < 1 ? CGRect(origin: frame.origin, size: CGSize(width: slot.minX, height: frame.height)) : frame
-        information.frame = CGRect(x: frame.minX + slot.minX, y: top + line.midY - 22,
-                                   width: helpSlotWidth, height: 44)
+        let singleLineWidth = ceil((text.string as NSString).size(withAttributes: [.font: label.font!]).width)
+        var endX = frame.minX + singleLineWidth
+        var centerY = frame.midY
+        if singleLineWidth > ceil(frame.width) {
+            // For a wrapped title, place help after the last line of text.
+            let storage = NSTextStorage(attributedString: text)
+            let layout = NSLayoutManager()
+            let container = NSTextContainer(size: CGSize(width: frame.width, height: .greatestFiniteMagnitude))
+            container.lineFragmentPadding = 0
+            layout.addTextContainer(container)
+            storage.addLayoutManager(layout)
+            let last = layout.glyphIndexForCharacter(at: text.length - 1)
+            let line = layout.lineFragmentUsedRect(forGlyphAt: last, effectiveRange: nil)
+            endX = frame.minX + line.maxX
+            centerY += line.midY - layout.usedRect(for: container).midY
+        }
+        titleAction.frame = CGRect(x: frame.minX, y: frame.minY, width: min(frame.width, singleLineWidth), height: frame.height)
+        let buttonWidth = min(28, max(20, contentView.bounds.maxX - endX))
+        information.frame = CGRect(x: endX, y: centerY - 22, width: buttonWidth, height: 44)
     }
 }
