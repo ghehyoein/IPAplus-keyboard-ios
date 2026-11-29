@@ -135,16 +135,19 @@ final class SymbolSettingsViewController: UITableViewController {
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
         } else if indexPath.section == 4 {
-            let label = UILabel()
-            label.text = "全部符号与注释".localized
-            label.font = .preferredFont(forTextStyle: .body)
-            label.adjustsFontForContentSizeCategory = true
-            label.numberOfLines = 0
+            let titleButton = UIButton(type: .system)
+            titleButton.setTitle("全部符号与注释".localized, for: .normal)
+            titleButton.setTitleColor(.label, for: .normal)
+            titleButton.titleLabel?.font = .preferredFont(forTextStyle: .body)
+            titleButton.titleLabel?.adjustsFontForContentSizeCategory = true
+            titleButton.titleLabel?.numberOfLines = 0
+            titleButton.accessibilityIdentifier = "openSymbolCatalogTitle"
+            titleButton.addTarget(self, action: #selector(showCatalog), for: .touchUpInside)
             let info = UIButton(type: .infoLight)
             info.accessibilityIdentifier = "catalogInformation"
             info.accessibilityLabel = "查看符号说明".localized
             info.addTarget(self, action: #selector(showCatalogInformation), for: .touchUpInside)
-            let stack = UIStackView(arrangedSubviews: [label, info])
+            let stack = UIStackView(arrangedSubviews: [titleButton, info])
             stack.alignment = .center
             stack.translatesAutoresizingMaskIntoConstraints = false
             cell.contentView.addSubview(stack)
@@ -196,6 +199,9 @@ final class SymbolSettingsViewController: UITableViewController {
             navigationController?.pushViewController(SwipeSettingsViewController(), animated: true); return
         }
         guard indexPath.section == 4 else { return }
+        showCatalog()
+    }
+    @objc private func showCatalog() {
         navigationController?.pushViewController(SymbolCatalogViewController(), animated: true)
     }
     @objc private func showFontInformation() {
