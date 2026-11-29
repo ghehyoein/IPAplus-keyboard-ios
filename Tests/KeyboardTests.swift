@@ -3,6 +3,37 @@ import UIKit
 @testable import IPAKeyboard
 
 final class KeyboardTests: XCTestCase {
+    @MainActor func testSymbolReferenceMatchesNativeSubtitleRow() throws {
+        let settings = SymbolSettingsViewController()
+        settings.loadViewIfNeeded()
+        let path = IndexPath(row: 0, section: 1)
+        let row = settings.tableView(settings.tableView, cellForRowAt: path)
+        let native = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        native.directionalLayoutMargins = row.directionalLayoutMargins
+        native.textLabel?.text = "全部符号与注释".localized
+        native.textLabel?.font = .preferredFont(forTextStyle: .body)
+        native.textLabel?.numberOfLines = 0
+        native.imageView?.image = UIImage(systemName: "book.closed")
+        native.accessoryType = .disclosureIndicator
+        let info = try XCTUnwrap(row.contentView.subviews.compactMap { $0 as? UIButton }.first { $0.accessibilityIdentifier == "catalogInformation" })
+        for width: CGFloat in [320, 428, 768] {
+            for cell in [row, native] {
+                cell.frame = CGRect(x: 0, y: 0, width: width, height: 50)
+                cell.setNeedsLayout()
+                cell.layoutIfNeeded()
+            }
+            let title = try XCTUnwrap(row.textLabel)
+            let baseline = try XCTUnwrap(native.textLabel)
+            XCTAssertEqual(row.imageView?.frame, native.imageView?.frame)
+            XCTAssertEqual(title.frame.minX, baseline.frame.minX, accuracy: 0.5)
+            XCTAssertEqual(title.frame.midY, baseline.frame.midY, accuracy: 0.5)
+            let textEnd = baseline.frame.minX + baseline.intrinsicContentSize.width
+            XCTAssertEqual(info.frame.minX, textEnd, accuracy: 2)
+            XCTAssertEqual(info.frame.midY, baseline.frame.midY, accuracy: 2)
+            XCTAssertEqual(info.tintColor, UIColor.systemBlue)
+        }
+    }
+
     func testCategoryRepresentativesAreExclusiveAndSystemFontSupported() throws {
         let catalog = IPACatalog.shared
         // Include every combination of source and panel visibility filters.

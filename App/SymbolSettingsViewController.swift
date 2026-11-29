@@ -53,7 +53,7 @@ final class SymbolSettingsViewController: UITableViewController {
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let indexPath = settingsPath(indexPath)
-        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        let cell = indexPath.section == 4 ? SymbolReferenceCell(style: .subtitle, reuseIdentifier: nil) : UITableViewCell(style: .subtitle, reuseIdentifier: nil)
         cell.textLabel?.font = .preferredFont(forTextStyle: .body)
         cell.detailTextLabel?.font = .preferredFont(forTextStyle: .footnote)
         cell.detailTextLabel?.textColor = .secondaryLabel
@@ -134,41 +134,12 @@ final class SymbolSettingsViewController: UITableViewController {
             cell.imageView?.image = UIImage(systemName: "hand.draw")
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
-        } else if indexPath.section == 4 {
-            let book = UIImageView(image: UIImage(systemName: "book.closed"))
-            book.tintColor = .secondaryLabel
-            book.isAccessibilityElement = false
-            book.setContentCompressionResistancePriority(.required, for: .horizontal)
-            let titleButton = UIButton(type: .system)
-            titleButton.setTitle("全部符号与注释".localized, for: .normal)
-            titleButton.setTitleColor(.label, for: .normal)
-            titleButton.titleLabel?.font = .preferredFont(forTextStyle: .body)
-            titleButton.titleLabel?.adjustsFontForContentSizeCategory = true
-            titleButton.titleLabel?.numberOfLines = 0
-            titleButton.accessibilityIdentifier = "openSymbolCatalogTitle"
-            titleButton.addTarget(self, action: #selector(showCatalog), for: .touchUpInside)
-            let info = UIButton(type: .infoLight)
-            info.tintColor = .systemBlue
-            info.accessibilityIdentifier = "catalogInformation"
-            info.accessibilityLabel = "查看符号说明".localized
-            info.addTarget(self, action: #selector(showCatalogInformation), for: .touchUpInside)
-            let stack = UIStackView(arrangedSubviews: [book, titleButton, info])
-            stack.setCustomSpacing(12, after: book)
-            stack.alignment = .center
-            stack.translatesAutoresizingMaskIntoConstraints = false
-            cell.contentView.addSubview(stack)
-            let margins = cell.contentView.layoutMarginsGuide
-            NSLayoutConstraint.activate([
-                stack.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
-                stack.trailingAnchor.constraint(lessThanOrEqualTo: margins.trailingAnchor),
-                stack.topAnchor.constraint(equalTo: margins.topAnchor),
-                stack.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
-                info.widthAnchor.constraint(equalToConstant: 44),
-                info.heightAnchor.constraint(equalToConstant: 44)
-            ])
-
+        } else if let reference = cell as? SymbolReferenceCell {
+            reference.configure(title: "全部符号与注释".localized)
+            reference.titleAction.addTarget(self, action: #selector(showCatalog), for: .touchUpInside)
+            reference.information.addTarget(self, action: #selector(showCatalogInformation), for: .touchUpInside)
             cell.accessibilityIdentifier = "openSymbolCatalog"
-            cell.isAccessibilityElement = false
+            cell.imageView?.image = UIImage(systemName: "book.closed")
             cell.accessoryType = .disclosureIndicator
             cell.selectionStyle = .default
         } else {
@@ -283,5 +254,53 @@ private final class LanguageSettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         tableView.reloadData()
         navigationController?.popViewController(animated: true)
+    }
+}
+
+// Keep the standard subtitle cell in charge of its book, label, disclosure and row height.
+// Only the trailing inline help control participates in the additional layout.
+private final class SymbolReferenceCell: UITableViewCell {
+    let titleAction = UIButton(type: .custom)
+    let information = UIButton(type: .infoLight)
+    private let helpSlotWidth: CGFloat = 28
+
+    func configure(title: String) {
+        guard let label = textLabel else { return }
+        let text = NSMutableAttributedString(string: title, attributes: [.font: label.font!])
+        let slot = NSTextAttachment()
+        slot.image = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+        slot.bounds = CGRect(x: 0, y: 0, width: helpSlotWidth, height: 1)
+        text.append(NSAttributedString(attachment: slot))
+        label.attributedText = text
+        label.isAccessibilityElement = false
+        isAccessibilityElement = false
+        titleAction.accessibilityLabel = title
+        titleAction.accessibilityIdentifier = "openSymbolCatalogTitle"
+        information.tintColor = .systemBlue
+        information.accessibilityLabel = "查看符号说明".localized
+        information.accessibilityIdentifier = "catalogInformation"
+        contentView.addSubview(titleAction)
+        contentView.addSubview(information)
+        accessibilityElements = [titleAction, information]
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let label = textLabel, let text = label.attributedText, text.length > 0 else { return }
+        let frame = label.convert(label.bounds, to: contentView)
+        let storage = NSTextStorage(attributedString: text)
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: frame.width, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        container.lineBreakMode = label.lineBreakMode
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+        let glyph = layout.glyphIndexForCharacter(at: text.length - 1)
+        let slot = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+        let top = frame.midY - layout.usedRect(for: container).height / 2
+        let line = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        titleAction.frame = line.minY < 1 ? CGRect(origin: frame.origin, size: CGSize(width: slot.minX, height: frame.height)) : frame
+        information.frame = CGRect(x: frame.minX + slot.minX, y: top + line.midY - 22,
+                                   width: helpSlotWidth, height: 44)
     }
 }
