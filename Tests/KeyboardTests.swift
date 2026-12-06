@@ -6,6 +6,12 @@ final class KeyboardTests: XCTestCase {
     func testSensitiveFieldHandoff() {
         var policy = InputModeHandoff()
         let id = UUID()
+        // Mobile WebKit maps inputmode="numeric" to .numberPad. The number pad
+        // alone must trigger handoff even when cc-exp is not forwarded.
+        XCTAssertFalse(policy.shouldAdvance(document: id, keyboardType: .default, contentType: nil, secure: false))
+        XCTAssertTrue(policy.shouldAdvance(document: id, keyboardType: .numberPad, contentType: nil, secure: false))
+        XCTAssertFalse(policy.shouldAdvance(document: id, keyboardType: .numberPad, contentType: .creditCardExpiration, secure: false))
+        XCTAssertTrue(policy.shouldAdvance(document: UUID(), keyboardType: .numberPad, contentType: .creditCardExpiration, secure: false))
         for type: UITextContentType in [.creditCardExpiration, .creditCardSecurityCode, .oneTimeCode, .password] {
             XCTAssertFalse(policy.shouldAdvance(document: id, keyboardType: .default, contentType: nil, secure: false))
             XCTAssertTrue(policy.shouldAdvance(document: id, keyboardType: .default, contentType: type, secure: false))
