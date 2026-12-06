@@ -2,6 +2,8 @@ import UIKit
 
 final class KeyboardViewController: UIInputViewController {
     private let keyboard = KeyboardSurface()
+    private var handoff = InputModeHandoff()
+    private var isPresented = false
     private var heightConstraint: NSLayoutConstraint?
     override func loadView() {
         // UIKit owns the only keyboard backdrop, including its system footer.
@@ -35,6 +37,26 @@ final class KeyboardViewController: UIInputViewController {
         KeyFeedback.shared.soundAvailable = hasFullAccess
         keyboard.refreshVisibility()
     }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        isPresented = true
+        handOffIfNeeded()
+    }
+
+    private func handOffIfNeeded() {
+        guard isPresented else { return }
+        let proxy = textDocumentProxy
+        if handoff.shouldAdvance(document: proxy.documentIdentifier, keyboardType: proxy.keyboardType,
+                                 contentType: proxy.textContentType ?? nil, secure: proxy.isSecureTextEntry == true) {
+            advanceToNextInputMode()
+        }
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        handOffIfNeeded()
+    }
+
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         updateHeight()
@@ -50,8 +72,15 @@ final class KeyboardViewController: UIInputViewController {
         let height = keyboard.contentHeight(landscape: landscape, globeFooter: ownGlobeFooter)
         if heightConstraint?.constant != height { heightConstraint?.constant = height }
     }
-    override func textDidChange(_ textInput: UITextInput?) { KeyFeedback.shared.soundAvailable = hasFullAccess; keyboard.refreshVisibility(); updateAppearance() }
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        handOffIfNeeded()
+        KeyFeedback.shared.soundAvailable = hasFullAccess
+        keyboard.refreshVisibility()
+        updateAppearance()
+    }
     override func viewWillDisappear(_ animated: Bool) {
+        isPresented = false
         super.viewWillDisappear(animated); keyboard.cancelInteraction()
     }
     private func updateAppearance() {

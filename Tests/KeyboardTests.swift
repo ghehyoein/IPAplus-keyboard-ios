@@ -3,6 +3,19 @@ import UIKit
 @testable import IPAKeyboard
 
 final class KeyboardTests: XCTestCase {
+    func testSensitiveFieldHandoff() {
+        var policy = InputModeHandoff()
+        let id = UUID()
+        for type: UITextContentType in [.creditCardExpiration, .creditCardSecurityCode, .oneTimeCode, .password] {
+            XCTAssertFalse(policy.shouldAdvance(document: id, keyboardType: .default, contentType: nil, secure: false))
+            XCTAssertTrue(policy.shouldAdvance(document: id, keyboardType: .default, contentType: type, secure: false))
+            XCTAssertFalse(policy.shouldAdvance(document: id, keyboardType: .default, contentType: type, secure: false))
+        }
+        XCTAssertTrue(policy.shouldAdvance(document: UUID(), keyboardType: .asciiCapableNumberPad, contentType: nil, secure: false))
+        XCTAssertTrue(policy.shouldAdvance(document: UUID(), keyboardType: .default, contentType: nil, secure: true))
+        XCTAssertFalse(policy.shouldAdvance(document: UUID(), keyboardType: .emailAddress, contentType: .emailAddress, secure: false))
+    }
+
     @MainActor func testSymbolReferenceMatchesNativeSubtitleRow() throws {
         let settings = SymbolSettingsViewController()
         settings.loadViewIfNeeded()
