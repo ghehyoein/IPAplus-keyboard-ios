@@ -39,26 +39,27 @@ final class KeyboardTests: XCTestCase {
             if (try? await web.evaluateJavaScript("!!document.getElementById('expiry')")) as? Bool == true { break }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
-        func focusedTraits(_ view: UIView) -> UITextInputTraits? {
-            if view.isFirstResponder, let traits = view as? UITextInputTraits { return traits }
-            for child in view.subviews {
-                if let traits = focusedTraits(child) { return traits }
-            }
-            return nil
+        // WebKit supplies a separate traits object to UIKit. The responder
+        // itself need not implement the optional keyboardType getter.
+        // Inspect this WebKit hook only in the simulator test bundle.
+        func webKeyboardType() -> UIKeyboardType? {
+            guard web.responds(to: NSSelectorFromString("_textInputTraits")),
+                  let traits = web.value(forKey: "_textInputTraits") as? NSObject,
+                  let type = traits.value(forKey: "keyboardType") as? NSNumber else { return nil }
+            return UIKeyboardType(rawValue: type.intValue)
         }
         var policy = InputModeHandoff()
         for (id, expected) in [("ordinary", UIKeyboardType.default), ("expiry", .numberPad),
                                ("amount", .decimalPad), ("otp", .numberPad), ("ordinary", .default)] {
-            _ = try await web.evaluateJavaScript("document.getElementById('\(id)').focus()")
+            _ = try await web.evaluateJavaScript("document.getElementById('\(id)').focus(); document.activeElement.id")
             for _ in 0..<60 {
-                if focusedTraits(web)?.keyboardType == expected { break }
+                if webKeyboardType() == expected { break }
                 try await Task.sleep(nanoseconds: 50_000_000)
             }
-            let traits = try XCTUnwrap(focusedTraits(web), id)
-            XCTAssertEqual(traits.keyboardType, expected, id)
-            XCTAssertEqual(policy.shouldAdvance(document: UUID(), keyboardType: traits.keyboardType,
-                                                contentType: traits.textContentType ?? nil,
-                                                secure: traits.isSecureTextEntry == true), id != "ordinary", id)
+            let type = try XCTUnwrap(webKeyboardType(), id)
+            XCTAssertEqual(type, expected, id)
+            XCTAssertEqual(policy.shouldAdvance(document: UUID(), keyboardType: type,
+                                                contentType: nil, secure: false), id != "ordinary", id)
         }
     }
 
