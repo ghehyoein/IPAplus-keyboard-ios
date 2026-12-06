@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import WebKit
 @testable import IPAKeyboard
 
 final class KeyboardTests: XCTestCase {
@@ -20,6 +21,45 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(policy.shouldAdvance(document: UUID(), keyboardType: .asciiCapableNumberPad, contentType: nil, secure: false))
         XCTAssertTrue(policy.shouldAdvance(document: UUID(), keyboardType: .default, contentType: nil, secure: true))
         XCTAssertFalse(policy.shouldAdvance(document: UUID(), keyboardType: .emailAddress, contentType: .emailAddress, secure: false))
+    }
+
+    @MainActor func testWebPaymentFormInputModes() async throws {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        let controller = UIViewController()
+        window.rootViewController = controller
+        let web = WKWebView(frame: window.bounds)
+        controller.view.addSubview(web)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        web.loadHTMLString("""
+            <input id="ordinary"><input id="expiry" inputmode="numeric" autocomplete="cc-exp">
+            <input id="amount" inputmode="decimal"><input id="otp" inputmode="numeric" autocomplete="one-time-code">
+            """, baseURL: nil)
+        for _ in 0..<100 {
+            if (try? await web.evaluateJavaScript("!!document.getElementById('expiry')")) as? Bool == true { break }
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        func focusedTraits(_ view: UIView) -> UITextInputTraits? {
+            if view.isFirstResponder, let traits = view as? UITextInputTraits { return traits }
+            for child in view.subviews {
+                if let traits = focusedTraits(child) { return traits }
+            }
+            return nil
+        }
+        var policy = InputModeHandoff()
+        for (id, expected) in [("ordinary", UIKeyboardType.default), ("expiry", .numberPad),
+                               ("amount", .decimalPad), ("otp", .numberPad), ("ordinary", .default)] {
+            _ = try await web.evaluateJavaScript("document.getElementById('\(id)').focus()")
+            for _ in 0..<60 {
+                if focusedTraits(web)?.keyboardType == expected { break }
+                try await Task.sleep(nanoseconds: 50_000_000)
+            }
+            let traits = try XCTUnwrap(focusedTraits(web), id)
+            XCTAssertEqual(traits.keyboardType, expected, id)
+            XCTAssertEqual(policy.shouldAdvance(document: UUID(), keyboardType: traits.keyboardType,
+                                                contentType: traits.textContentType ?? nil,
+                                                secure: traits.isSecureTextEntry == true), id != "ordinary", id)
+        }
     }
 
     @MainActor func testSymbolReferenceMatchesNativeSubtitleRow() throws {

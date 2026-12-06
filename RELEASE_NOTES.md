@@ -1,5 +1,5 @@
-## ipa+ keyboard 0.9.2
+## ipa+ keyboard 0.9.3
 
-Restored the native 0.8.x layout for the symbol reference row in Settings, with a blue information button immediately after the title.
+In recognized payment, verification, secure and numeric fields, ipa+ asks iOS to switch to the next available keyboard. iOS chooses the successor and manages the keyboard list. Ordinary text fields keep their normal behavior.
 
 The unsigned IPA requires signing the app and keyboard extension. Requires iOS 17 or later.
