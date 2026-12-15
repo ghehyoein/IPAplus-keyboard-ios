@@ -3,6 +3,11 @@ name: iOS build and unsigned IPA
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - .github/workflows/ios.yml
+      - .github/workflows/testflight.yml
+      - .github/workflows/publish-verified.yml
+      - .github/workflows/font-release.yml
   pull_request:
   workflow_dispatch:
 
@@ -108,13 +113,6 @@ jobs:
         run: |
           tag="v$(cat VERSION)"
           python3 tools/package_font.py build
-          cp RELEASE_NOTES.md build/RELEASE.md
-          cat >> build/RELEASE.md <<EOF
-
-          Representative validation: iOS 26 iPhone and iOS 17 iPad simulators; bundled-font, information-page, search, typing, and adaptive-layout checks.
-          Source: $GITHUB_SHA
-          Validation: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          EOF
           # A pre-created draft permits upload even when the Actions integration
           # cannot create a Release. Never replace an already published version.
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -122,10 +120,10 @@ jobs:
             test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
           else
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "ipa+ keyboard $tag" --notes-file build/RELEASE.md --draft
+              --title "" --notes "" --draft
           fi
           gh release upload "$tag" build/IPAKeyboard-unsigned.ipa build/SHA256SUMS.txt build/ipa-plus.ttf build/ipa-plus-font.zip build/Font-Licenses.txt \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir build/published
           (cd build/published && sha256sum --check SHA256SUMS.txt)
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file build/RELEASE.md --draft=false --latest
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "" --notes "" --draft=false --latest

@@ -58,8 +58,8 @@ jobs:
             build/font-release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$FONT_SOURCE" \
-            --title "ipa+ font 0.601" \
-            --notes-file Font/releases/0.601/release-notes.md \
+            --title "" \
+            --notes "" \
             --latest=false
       - name: Upload verified assets to an existing draft
         if: inputs.operation == 'upload-draft'
@@ -91,7 +91,7 @@ jobs:
             build/font-release/ipa-plus-original-glyphs.png \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$FONT_TAG" --repo "$GITHUB_REPOSITORY" \
-            --notes-file Font/releases/0.601/release-notes.md --latest=false
+            --latest=false
       - name: Verify uploaded release assets
         run: |
           set -euo pipefail

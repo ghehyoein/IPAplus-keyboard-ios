@@ -26,7 +26,9 @@ concurrency:
 
 jobs:
   distribute:
-    environment: testflight
+    environment:
+      name: testflight
+      deployment: false
     if: github.ref == 'refs/heads/main' && github.repository == 'ghehyoein/IPAplus-keyboard-ios'
     runs-on: macos-15-intel
     timeout-minutes: 60

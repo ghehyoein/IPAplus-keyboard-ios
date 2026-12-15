@@ -67,13 +67,6 @@ jobs:
                 assert p['MinimumOSVersion'] == '17.0' and set(p['UIDeviceFamily']) == {1,2}
                 assert p['CFBundleDisplayName'] == 'ipa+ keyboard'
         PY
-        cp RELEASE_NOTES.md build/RELEASE.md
-        cat >> build/RELEASE.md <<NOTES
-
-        All four application validation jobs passed on iOS 17 and iOS 26 iPhone/iPad simulators.
-        Validation and IPA: https://github.com/$GITHUB_REPOSITORY/actions/runs/$VALIDATION_RUN
-        Publication: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-        NOTES
         tag="v$(cat VERSION)"
         if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
           # Keep a published tag immutable. Replacement artifacts must still
@@ -81,7 +74,7 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
           git diff --exit-code "$sha" HEAD -- App Shared KeyboardExtension IPAKeyboard.xcodeproj VERSION tools/generate_project.py tools/build_catalog.py 'Tests/*.swift'
           gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file build/RELEASE.md
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "" --notes ""
         else
-          gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ipa+ keyboard $tag" --notes-file build/RELEASE.md
+          gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "" --notes ""
         fi
