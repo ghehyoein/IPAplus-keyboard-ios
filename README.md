@@ -1,6 +1,6 @@
 # ipa+ keyboard
 
-[Download on the App Store](https://apps.apple.com/app/id6832993954)
+[![Download on the App Store](app-store-badge.svg)](https://apps.apple.com/app/id6832993954)
 
 An International Phonetic Alphabet (IPA) keyboard for iOS, with a keyboard extension and a companion app for symbol settings. Supports iPhone and iPad running iOS 17 or later, with interfaces in Simplified Chinese, Traditional Chinese, English, and Japanese.
 
